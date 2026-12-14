@@ -1,0 +1,12 @@
+name = "bot-trigger"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+workers_dev = false          # no public URL: it only runs on its cron
+
+[triggers]
+# Every 5 minutes, 07:00-15:55 UTC, which covers the London slots in both GMT and BST.
+# worker.js decides in London time whether anything is due.
+crons = ["*/5 7-15 * * *"]
+
+[observability]
+enabled = true

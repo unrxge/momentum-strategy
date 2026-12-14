@@ -116,8 +116,8 @@ def rebalance(dry_run: bool = False, force: bool = False) -> int:
             print(f"rebalance is due but {when}; leaving it for the next run")
             _alert("⏳ REBALANCE DUE — NOT STARTED", f"This run started while {when}, so no orders were sent "
                    "(an order sent now would sit unfilled and the rest of the plan would be skipped).\n"
-                   "The next run during market hours will do it. If you keep seeing this, the scheduled "
-                   "runs are arriving too late in the day.")
+                   "The next run during market hours will do it. If you keep seeing this, the trigger "
+                   "is starting runs too late in the day.")
             return 0
     try:
         broker = T212()

@@ -30,11 +30,33 @@ src/            runtime package (what GitHub Actions runs)
 backtest/       replay engine using the same strategy functions (python -m backtest.run --all)
 tests/          unit tests (python -m pytest -q)
 tools/          verify_t212_instruments.py — check the universe against T212 metadata
+                dispatch-worker/ — starts the workflows of both bots on time (see below)
 docs/           STRATEGY.md (rules, evidence), ANALYSIS_v1.md (audit of the previous version)
 sql/            Supabase schema
-.github/workflows/  rebalance (weekdays 09:30 UTC, acts on the 1st trading day), weekly_status (Mon),
+.github/workflows/  rebalance (weekdays, acts on the 1st trading day), weekly_status (Mon),
                     heartbeat (daily — liveness plus the equity/benchmark/cashflow snapshot)
 ```
+
+## Scheduling
+
+GitHub's own `schedule` trigger delivers runs hours late, so a Cloudflare Worker (free tier) in
+`tools/dispatch-worker/` starts the workflows of this repo and of `leveraged-trend` by
+`workflow_dispatch`, at the London times listed in `worker.js`.  It sends no inputs, so every
+job keeps its own gates, and it reports a refused dispatch to Telegram.
+
+Deploy, or redeploy after changing `worker.js`:
+
+```bash
+cd tools/dispatch-worker
+node --test
+npx wrangler login
+npx wrangler deploy
+npx wrangler secret put GH_TOKEN             # fine-grained token: Actions read/write, those two repos
+npx wrangler secret put TELEGRAM_BOT_TOKEN
+npx wrangler secret put TELEGRAM_CHAT_ID
+```
+
+Secrets persist across redeploys; `login` and `secret put` are first-time (or new-token) steps.
 
 ## Running
 

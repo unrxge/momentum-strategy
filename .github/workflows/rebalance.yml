@@ -1,12 +1,9 @@
 name: Monthly Rebalance
 
 on:
-  schedule:
-    # Every half hour through the London day.  GitHub starts scheduled runs hours late and drops
-    # most of them, so one firing a day cannot be relied on to land while the market is open.
-    # The job is idempotent: it acts only if this month's rebalance is due and not yet complete,
-    # and only with enough of the session left to finish.
-    - cron: '5,35 7-16 * * 1-5'
+  # Started by the external trigger in tools/dispatch-worker: GitHub's own `schedule` delivers
+  # hours late.  The job is idempotent: it acts only if this month's rebalance is due and not yet
+  # complete, and only with enough of the session left to finish.
   workflow_dispatch:
     inputs:
       force:

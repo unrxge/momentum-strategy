@@ -1,8 +1,7 @@
 name: Weekly Status
 
 on:
-  schedule:
-    - cron: '30 9 * * 1'   # Mondays 09:30 UTC
+  # Mondays, from tools/dispatch-worker.
   workflow_dispatch:
 
 concurrency:

@@ -197,7 +197,7 @@ The defaults sit mid-grid in every in-sample fold and hold or improve out-of-sam
 
 ## 7. Operations
 
-- **Schedule**: `rebalance.yml` runs every weekday 09:30 UTC and acts only on the first trading day of the month; `weekly_status.yml` Mondays 09:30 UTC; `heartbeat.yml` daily 08:00 UTC. All jobs share a concurrency group so two never touch the account at once.
+- **Schedule**: `tools/dispatch-worker` starts `rebalance.yml` on weekdays at 08:20, 11:20 and 14:20 London (it acts only on the first trading day of the month, or to finish an incomplete one), `weekly_status.yml` Mondays at 10:30, and `heartbeat.yml` on weekdays; GitHub's cron runs the heartbeat once a day as a backstop. All jobs share a concurrency group so two never touch the account at once.
 - **Safety gates (abort + Telegram, no trading)**: missing env vars; any pending order on the account; any instrument failing the data-quality gate (≥ 260 completed bars, last bar ≤ 6 days old, no |daily move| > 15%, no non-positive price); broker or unexpected errors.
 - **Execution**: sells first (full exits with the exact held quantity, partials clipped to the holding), poll pending orders up to 15 min, then buys sized from re-read free cash and rounded down. Every order is logged to Supabase; a still-pending sell after 15 min is reported as ATTENTION and buys are left for the next run.
 - **Drawdown alert**: the weekly and monthly messages flag a portfolio drawdown above 15% from the stored peak. Informational only — the backtest showed automatic crash exits lose money.
