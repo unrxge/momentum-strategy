@@ -88,3 +88,19 @@ def test_rejected_order_is_recorded_not_raised(monkeypatch):
     trades = [{"key": "SP500", "action": "BUY", "amount_gbp": 100.0, "quantity": None, "reason": "entry"}]
     r = executor.execute(b, trades, {"SP500": 100.0})
     assert r["failed"] and r["failed"][0]["error"] == "rejected" and not r["placed"]
+
+
+def test_full_exit_never_rounds_above_the_holding(monkeypatch):
+    _no_sleep(monkeypatch)
+    b = FakeBroker(positions={"WORLD": {"quantity": 1.34602954, "value": 134.6}})
+    trades = [{"key": "WORLD", "action": "SELL", "amount_gbp": 134.6, "quantity": 1.34602954, "reason": "exit"}]
+    executor.execute(b, trades, {"WORLD": 100.0})
+    assert b.orders == [("VWRLl_EQ", -1.34)]
+
+
+def test_leftover_too_small_to_order_is_not_a_failure(monkeypatch):
+    _no_sleep(monkeypatch)
+    b = FakeBroker(positions={"WORLD": {"quantity": 0.00602954, "value": 0.6}})
+    trades = [{"key": "WORLD", "action": "SELL", "amount_gbp": 0.6, "quantity": 0.00602954, "reason": "exit"}]
+    r = executor.execute(b, trades, {"WORLD": 100.0})
+    assert not b.orders and not r["failed"]

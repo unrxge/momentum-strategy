@@ -7,11 +7,18 @@ rounded to QUANTITY_DP.  Every order is logged to Supabase whether it succeeded 
 """
 from __future__ import annotations
 
+import math
 import time
 
 from src.broker import T212, BrokerError
-from src.config import BY_KEY, SETTLEMENT_WAIT_SECONDS
+from src.config import BY_KEY, QUANTITY_DP, SETTLEMENT_WAIT_SECONDS
 from src import store
+
+
+def floor_quantity(qty: float) -> float:
+    """Cut to the broker's precision, never up: selling more than is held is rejected."""
+    factor = 10 ** QUANTITY_DP
+    return math.floor(qty * factor + 1e-9) / factor
 
 
 def wait_for_clear(broker: T212, max_wait: int = SETTLEMENT_WAIT_SECONDS, poll: int = 15) -> bool:
@@ -75,12 +82,14 @@ def execute(broker: T212, trades: list[dict], prices_gbp: dict[str, float], deci
         key = t["key"]
         held_qty = float(held.get(key, {}).get("quantity", 0.0))
         if t.get("quantity"):
-            qty = round(min(float(t["quantity"]), held_qty) if held_qty else float(t["quantity"]), 2)
+            qty = floor_quantity(min(float(t["quantity"]), held_qty) if held_qty else float(t["quantity"]))
         else:
             qty = broker.round_quantity(t["amount_gbp"], prices_gbp[key])
             if held_qty and qty > held_qty:
-                qty = round(held_qty, 2)
+                qty = floor_quantity(held_qty)
         if qty <= 0:
+            if 0 < held_qty < 10 ** -QUANTITY_DP:
+                continue        # a leftover too small to order is not a failed sell
             failed.append({**t, "quantity": 0, "error": "nothing to sell"})
             continue
         place(t, qty)
