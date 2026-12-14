@@ -118,7 +118,7 @@ class T212:
 
     def market_order(self, t212_ticker: str, quantity: float) -> dict:
         """quantity > 0 buys, < 0 sells.  Returns the order dict (with 'id') or raises BrokerError."""
-        body = {"ticker": t212_ticker, "quantity": round(quantity, QUANTITY_DP)}
+        body = {"ticker": t212_ticker, "quantity": round(quantity, 8)}    # callers size it; a full exit is exact
         return self._request("POST", "equity/orders/market", retries=2, json=body)
 
     def cancel_order(self, order_id) -> bool:

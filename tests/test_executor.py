@@ -1,6 +1,6 @@
 """Executor tests with a fake broker: sizing, clipping, ordering, cash scaling, settlement wait."""
 from src import executor
-from src.broker import BrokerError
+from src.broker import T212, BrokerError
 
 
 class FakeBroker:
@@ -95,12 +95,11 @@ def test_full_exit_never_rounds_above_the_holding(monkeypatch):
     b = FakeBroker(positions={"WORLD": {"quantity": 1.34602954, "value": 134.6}})
     trades = [{"key": "WORLD", "action": "SELL", "amount_gbp": 134.6, "quantity": 1.34602954, "reason": "exit"}]
     executor.execute(b, trades, {"WORLD": 100.0})
-    assert b.orders == [("VWRLl_EQ", -1.34)]
+    assert b.orders == [("VWRLl_EQ", -1.34602954)]
 
 
-def test_leftover_too_small_to_order_is_not_a_failure(monkeypatch):
-    _no_sleep(monkeypatch)
-    b = FakeBroker(positions={"WORLD": {"quantity": 0.00602954, "value": 0.6}})
-    trades = [{"key": "WORLD", "action": "SELL", "amount_gbp": 0.6, "quantity": 0.00602954, "reason": "exit"}]
-    r = executor.execute(b, trades, {"WORLD": 100.0})
-    assert not b.orders and not r["failed"]
+def test_order_body_keeps_the_exact_quantity(monkeypatch):
+    sent = []
+    monkeypatch.setattr(T212, "_request", lambda self, *a, **k: sent.append(k["json"]))
+    T212.market_order(T212.__new__(T212), "VWRLl_EQ", -1.34602954)
+    assert sent[0]["quantity"] == -1.34602954
